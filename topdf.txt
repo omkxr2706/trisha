@@ -1,0 +1,130 @@
+# 🚀 ULTIMATE GOOGLE COLAB HTML→PDF CONVERTER - ONE CELL SOLUTION
+# Input: /content/AppForm_Single_English.html → Output: /content/AppForm_Single_English.pdf + DOWNLOAD
+
+import os
+import sys
+from pathlib import Path
+from google.colab import files
+import subprocess
+import time
+
+print("🚀 Starting HTML to PDF conversion...")
+
+# ========== 1. INSTALL EVERYTHING ==========
+print("📦 Installing dependencies (30s)...")
+subprocess.run("apt-get update -qq > /dev/null 2>&1", shell=True)
+subprocess.run("apt-get install -yqq weasyprint wkhtmltopdf chromium-browser fonts-liberation fonts-noto-cjk > /dev/null 2>&1", shell=True)
+subprocess.run("pip install weasyprint==60.1 pdfkit pillow -q > /dev/null 2>&1", shell=True)
+print("✅ Dependencies ready!")
+
+# ========== 2. PATHS ==========
+INPUT_HTML = "/content/AppForm_Single_English.html"
+OUTPUT_PDF = "/content/AppForm_Single_English.pdf"
+
+# ========== 3. CHECK FILE ==========
+if not os.path.exists(INPUT_HTML):
+    print(f"\n❌ FILE NOT FOUND: {INPUT_HTML}")
+    print("\n📁 QUICK UPLOAD:")
+    print("• Click 📁 folder icon (left sidebar)")
+    print("• Click UPLOAD button")
+    print("• Drop AppForm_Single_English.html")
+    print("\n📂 Files here:")
+    subprocess.run("ls -lh /content/", shell=True)
+    print("\n⏳ Upload file & rerun this cell")
+    sys.exit(1)
+
+size = Path(INPUT_HTML).stat().st_size / 1024
+print(f"✅ LOAN FORM LOADED: {size:.1f} KB")
+
+# ========== 4. METHOD 1: WEASYPRINT (BEST) ==========
+print("\n🔄 [1/3] WeasyPrint (CSS Perfect)...")
+try:
+    import weasyprint
+    
+    css = """
+    @page{size:A4;margin:8mm}
+    *{print-color-adjust:exact!important}
+    table{width:100%;border-collapse:collapse}
+    td,th{border:1px solid #ddd;padding:5px}
+    input,select,textarea{
+        border:1px solid #ccc!important;
+        background:white!important;
+        padding:3px;
+        min-height:20px
+    }
+    img{max-width:100%;height:auto}
+    body{font-family:Arial,sans-serif;font-size:10pt}
+    """
+    
+    with open(INPUT_HTML, 'r', encoding='utf-8') as f:
+        html = f.read()
+    
+    weasyprint.HTML(string=html).write_pdf(OUTPUT_PDF, stylesheets=[weasyprint.CSS(string=css)])
+    
+    if os.path.exists(OUTPUT_PDF) and Path(OUTPUT_PDF).stat().st_size > 500:
+        pdf_size = Path(OUTPUT_PDF).stat().st_size / 1024
+        print(f"✅ WEASYPRINT ✓ {pdf_size:.1f} KB")
+        print("⬇️ DOWNLOADING...")
+        files.download(OUTPUT_PDF)
+        print("🎉 DONE! PDF Downloaded!")
+        sys.exit(0)
+except:
+    print("⚠️ WeasyPrint failed, trying Chrome...")
+
+# ========== 5. METHOD 2: CHROME (RELIABLE) ==========
+print("\n🔄 [2/3] Chrome Headless...")
+try:
+    # Serve HTML via simple HTTP
+    subprocess.run(f"cp {INPUT_HTML} /content/temp.html", shell=True)
+    subprocess.run("python3 -m http.server 8080 > /dev/null 2>&1 &", shell=True)
+    time.sleep(2)
+    
+    # Chrome print to PDF
+    chrome_cmd = f"""
+    chromium-browser --headless --no-sandbox --disable-gpu --disable-dev-shm-usage 
+    --disable-extensions --virtual-time-budget=10000 --timeout=15000
+    --print-to-pdf-no-header --print-to-pdf-no-footer --print-to-pdf={OUTPUT_PDF}
+    --print-background http://localhost:8080/temp.html
+    """.strip()
+    
+    subprocess.run(chrome_cmd, shell=True, capture_output=True)
+    
+    if os.path.exists(OUTPUT_PDF) and Path(OUTPUT_PDF).stat().st_size > 500:
+        pdf_size = Path(OUTPUT_PDF).stat().st_size / 1024
+        print(f"✅ CHROME ✓ {pdf_size:.1f} KB")
+        print("⬇️ DOWNLOADING...")
+        files.download(OUTPUT_PDF)
+        print("🎉 DONE! PDF Downloaded!")
+        sys.exit(0)
+except:
+    print("⚠️ Chrome failed, trying wkhtmltopdf...")
+
+# ========== 6. METHOD 3: WKHTMLTOPDF (SIMPLEST) ==========
+print("\n🔄 [3/3] wkhtmltopdf (Guaranteed)...")
+try:
+    wkhtml_cmd = f"wkhtmltopdf --page-size A4 --margin-top 10mm --margin-bottom 10mm --margin-left 10mm --margin-right 10mm --encoding UTF-8 --enable-local-file-access {INPUT_HTML} {OUTPUT_PDF}"
+    subprocess.run(wkhtml_cmd, shell=True, capture_output=True)
+    
+    if os.path.exists(OUTPUT_PDF) and Path(OUTPUT_PDF).stat().st_size > 500:
+        pdf_size = Path(OUTPUT_PDF).stat().st_size / 1024
+        print(f"✅ WKHTMLTOPDF ✓ {pdf_size:.1f} KB")
+        print("⬇️ DOWNLOADING...")
+        files.download(OUTPUT_PDF)
+        print("🎉 DONE! PDF Downloaded!")
+        sys.exit(0)
+except Exception as e:
+    print(f"❌ wkhtmltopdf error: {e}")
+
+# ========== FINAL CHECK ==========
+if os.path.exists(OUTPUT_PDF):
+    print(f"\n✅ FINAL RESULT:")
+    print(f"📄 {OUTPUT_PDF}")
+    subprocess.run(f"ls -lh {OUTPUT_PDF}", shell=True)
+    files.download(OUTPUT_PDF)
+else:
+    print("\n❌ ALL METHODS FAILED")
+    print("🔧 TROUBLESHOOT:")
+    print("• Check HTML file uploaded")
+    print("• File < 5MB")
+    print("• Rerun cell")
+    subprocess.run("ls -lh /content/", shell=True)
